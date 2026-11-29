@@ -8,8 +8,7 @@ const { CookieJar } = require("tough-cookie");
 const { createCookieAgent } = require("http-cookie-agent/http");
 
 class Proxy {
-
-    static SUPPORTED_PROXY_PROTOCOLS = [ "http", "https", "socks", "socks5", "socks5h", "socks4" ];
+    static SUPPORTED_PROXY_PROTOCOLS = ["http", "https", "socks", "socks5", "socks5h", "socks4"];
 
     /**
      * Saves and updates given proxy entity
@@ -22,12 +21,11 @@ class Proxy {
         let bean;
 
         if (proxyID) {
-            bean = await R.findOne("proxy", " id = ? AND user_id = ? ", [ proxyID, userID ]);
+            bean = await R.findOne("proxy", " id = ? ", [proxyID]);
 
             if (!bean) {
                 throw new Error("proxy not found");
             }
-
         } else {
             bean = R.dispense("proxy");
         }
@@ -36,8 +34,7 @@ class Proxy {
         if (!this.SUPPORTED_PROXY_PROTOCOLS.includes(proxy.protocol)) {
             throw new Error(`
                 Unsupported proxy protocol "${proxy.protocol}.
-                Supported protocols are ${this.SUPPORTED_PROXY_PROTOCOLS.join(", ")}."`
-            );
+                Supported protocols are ${this.SUPPORTED_PROXY_PROTOCOLS.join(", ")}."`);
         }
 
         // When proxy is default update deactivate old default proxy
@@ -58,7 +55,7 @@ class Proxy {
         await R.store(bean);
 
         if (proxy.applyExisting) {
-            await applyProxyEveryMonitor(bean.id, userID);
+            await applyProxyEveryMonitor(bean.id);
         }
 
         return bean;
@@ -67,18 +64,17 @@ class Proxy {
     /**
      * Deletes proxy with given id and removes it from monitors
      * @param {number} proxyID ID of proxy to delete
-     * @param {number} userID ID of proxy owner
      * @returns {Promise<void>}
      */
-    static async delete(proxyID, userID) {
-        const bean = await R.findOne("proxy", " id = ? AND user_id = ? ", [ proxyID, userID ]);
+    static async delete(proxyID) {
+        const bean = await R.findOne("proxy", " id = ? ", [proxyID]);
 
         if (!bean) {
             throw new Error("proxy not found");
         }
 
         // Delete removed proxy from monitors if exists
-        await R.exec("UPDATE monitor SET proxy_id = null WHERE proxy_id = ?", [ proxyID ]);
+        await R.exec("UPDATE monitor SET proxy_id = null WHERE proxy_id = ?", [proxyID]);
 
         // Delete proxy from list
         await R.trash(bean);
@@ -150,12 +146,13 @@ class Proxy {
                 httpsAgent = agent;
                 break;
 
-            default: throw new Error(`Unsupported proxy protocol provided. ${proxy.protocol}`);
+            default:
+                throw new Error(`Unsupported proxy protocol provided. ${proxy.protocol}`);
         }
 
         return {
             httpAgent,
-            httpsAgent
+            httpsAgent,
         };
     }
 
@@ -181,17 +178,16 @@ class Proxy {
 /**
  * Applies given proxy id to monitors
  * @param {number} proxyID ID of proxy to apply
- * @param {number} userID ID of proxy owner
  * @returns {Promise<void>}
  */
-async function applyProxyEveryMonitor(proxyID, userID) {
+async function applyProxyEveryMonitor(proxyID) {
     // Find all monitors with id and proxy id
-    const monitors = await R.getAll("SELECT id, proxy_id FROM monitor WHERE user_id = ?", [ userID ]);
+    const monitors = await R.getAll("SELECT id, proxy_id FROM monitor");
 
     // Update proxy id not match with given proxy id
     for (const monitor of monitors) {
         if (monitor.proxy_id !== proxyID) {
-            await R.exec("UPDATE monitor SET proxy_id = ? WHERE id = ?", [ proxyID, monitor.id ]);
+            await R.exec("UPDATE monitor SET proxy_id = ? WHERE id = ?", [proxyID, monitor.id]);
         }
     }
 }

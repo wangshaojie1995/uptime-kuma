@@ -21,11 +21,12 @@ class SIGNL4 extends NotificationProvider {
                 monitorUrl: this.extractAddress(monitorJSON),
             };
 
-            const config = {
+            let config = {
                 headers: {
-                    "Content-Type": "application/json"
-                }
+                    "Content-Type": "application/json",
+                },
             };
+            config = this.getAxiosConfigWithProxy(config);
 
             if (heartbeatJSON == null) {
                 // Test alert
@@ -33,11 +34,11 @@ class SIGNL4 extends NotificationProvider {
                 data.message = msg;
             } else if (heartbeatJSON.status === UP) {
                 data.title = "Uptime Kuma Monitor ✅ Up";
-                data["X-S4-ExternalID"] = "UptimeKuma-" + monitorJSON.monitorID;
+                data["X-S4-ExternalID"] = "UptimeKuma-" + monitorJSON.id;
                 data["X-S4-Status"] = "resolved";
             } else if (heartbeatJSON.status === DOWN) {
                 data.title = "Uptime Kuma Monitor 🔴 Down";
-                data["X-S4-ExternalID"] = "UptimeKuma-" + monitorJSON.monitorID;
+                data["X-S4-ExternalID"] = "UptimeKuma-" + monitorJSON.id;
                 data["X-S4-Status"] = "new";
             }
 
